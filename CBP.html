@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Neon Calorie Predictor</title>
+    <style>
+        /* NEON COLOR PALETTE */
+        :root {
+            --primary: #4e44e9;       /* Deep Violet/Blue */
+            --accent-cyan: #06b6d4;   /* Cyan Neon Glow */
+            --accent-magenta: #e93eaf; /* Magenta Neon Glow */
+            --bg-dark: #0a0a25;       /* Very Dark Blue/Black */
+            --card-bg: rgba(10, 10, 37, 0.8); /* Dark Transparent Card */
+            --text-light: #e5e7eb;    /* Light Gray Text */
+            --glow-1: 0 0 5px var(--accent-cyan), 0 0 10px var(--accent-cyan);
+            --glow-2: 0 0 10px var(--accent-magenta), 0 0 20px var(--accent-magenta);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Roboto Mono', sans-serif;
+            transition: all 0.3s ease-out; /* Global transition for smooth UI changes */
+        }
+
+        /* 1. DARK, SMOKY BACKGROUND */
+        body {
+            background-color: var(--bg-dark);
+            background-image: radial-gradient(circle at 50% 10%, rgba(78, 68, 233, 0.1), transparent), 
+                              radial-gradient(circle at 80% 90%, rgba(233, 62, 175, 0.1), transparent);
+            background-attachment: fixed;
+            color: var(--text-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* 2. GLOWING CARD CONTAINER */
+        .container {
+            background-color: var(--card-bg);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(78, 68, 233, 0.4);
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: 0 0 15px rgba(78, 68, 233, 0.7), 
+                        0 0 30px rgba(78, 68, 233, 0.3), 
+                        0 0 45px rgba(78, 68, 233, 0.1);
+            width: 100%;
+            max-width: 650px;
+            
+            opacity: 0;
+            transform: translateY(30px);
+            animation: slideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        @keyframes slideUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--text-light);
+            font-size: 2rem;
+            font-weight: 800;
+            text-shadow: 0 0 10px var(--accent-cyan);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        /* 3. NEON INPUTS */
+        input, select {
+            width: 100%;
+            padding: 0.85rem;
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(78, 68, 233, 0.5);
+            border-radius: 12px;
+            font-size: 1rem;
+            color: var(--text-light);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            background-color: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.6);
+        }
+
+        .input-row {
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 1.5rem;
+        }
+
+        /* METRIC/IMPERIAL TOGGLE */
+        .toggle-group {
+            position: absolute;
+            top: 0;
+            right: 0;
+            display: flex;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 4px;
+        }
+        .toggle-label {
+            padding: 0.2rem 0.6rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+        input[name="units"]:checked + .toggle-label {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 0 5px rgba(78, 68, 233, 0.5);
+        }
+        .hidden-radio { display: none; }
+
+        /* ACTIVITY TOOLTIP */
+        .info-icon {
+            cursor: pointer;
+            margin-left: 5px;
+            color: var(--accent-cyan);
+        }
+        .tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150%;
+            max-width: 400px;
+            background: rgba(10, 10, 37, 0.95);
+            border: 1px solid var(--accent-cyan);
+            border-radius: 8px;
+            padding: 10px;
+            z-index: 10;
+            display: none;
+            text-align: left;
+            box-shadow: var(--glow-1);
+        }
+        .form-group:hover .tooltip {
+            display: block;
+        }
+        .tooltip table {
+            width: 100%;
+            font-size: 0.8rem;
+            border-collapse: collapse;
+        }
+        .tooltip th {
+            color: var(--accent-magenta);
+            text-align: left;
+            padding-bottom: 5px;
+        }
+        .tooltip td {
+            padding: 2px 0;
+            color: var(--text-light);
+            border-bottom: 1px dotted rgba(255, 255, 255, 0.05);
+        }
+        .tooltip td:last-child {
+             text-align: right;
+        }
+
+        /* 5. VIBRANT GLOWING BUTTON */
+        button {
+            width: 100%;
+            background: linear-gradient(90deg, var(--accent-magenta), var(--primary));
+            color: white;
+            padding: 1rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            box-shadow: 0 0 15px rgba(233, 62, 175, 0.5);
+        }
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 25px rgba(233, 62, 175, 0.8), 0 0 5px var(--primary);
+        }
+
+        /* 6. NEON RESULT DISPLAY */
+        #result {
+            margin-top: 2rem;
+            padding: 2rem;
+            background: var(--card-bg);
+            border-radius: 16px;
+            border: 2px solid var(--accent-cyan);
+            text-align: center;
+            display: none; 
+            box-shadow: var(--glow-1);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .calories-display {
+            font-size: 4rem;
+            font-weight: 900;
+            color: var(--accent-cyan);
+            line-height: 1;
+            margin: 10px 0;
+            text-shadow: var(--glow-1);
+        }
+        .result-title {
+             color: var(--accent-magenta);
+             text-shadow: 0 0 5px var(--accent-magenta);
+        }
+
+        /* SUGGESTION & MACRO BOX STYLES */
+        #suggestionBox {
+            margin-top: 2rem;
+            text-align: left;
+            padding-top: 1.5rem;
+            border-top: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+        #suggestionBox h3 {
+            color: var(--accent-magenta);
+            text-shadow: 0 0 5px rgba(233, 62, 175, 0.5);
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+        .suggestion-item {
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 4px solid var(--accent-cyan);
+            border-radius: 8px;
+            box-shadow: 0 0 5px rgba(6, 182, 212, 0.3);
+        }
+        .suggestion-item h4 {
+            margin: 0 0 0.5rem;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+        }
+        .suggestion-item .suggestion-value {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--accent-cyan);
+            margin-left: 10px;
+        }
+        
+        /* MACRO GRID */
+        .macro-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .macro-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(78, 68, 233, 0.5);
+        }
+        .macro-item .macro-label {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-bottom: 3px;
+        }
+        .macro-item .macro-amount {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>✨ Advanced Calorie Burn Predictor</h1>
+        
+        <div id="errorMsg" class="error">Please check all required input fields.</div>
+
+        <form id="calorieForm">
+            <div class="form-group" style="margin-bottom: 2rem;">
+                <label>Unit System</label>
+                <div class="toggle-group">
+                    <input type="radio" name="units" id="unitMetric" class="hidden-radio" value="metric" checked onchange="handleUnitChange()">
+                    <label for="unitMetric" class="toggle-label">Metric (kg/cm)</label>
+                    <input type="radio" name="units" id="unitImperial" class="hidden-radio" value="imperial" onchange="handleUnitChange()">
+                    <label for="unitImperial" class="toggle-label">Imperial (lb/ft/in)</label>
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div class="form-group">
+                    <label>Gender</label>
+                    <div class="gender-group">
+                        <label class="radio-label"><input type="radio" name="gender" value="male" checked> Male</label>
+                        <label class="radio-label"><input type="radio" name="gender" value="female"> Female</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="bodyFat">Body Fat % (Optional)</label>
+                    <input type="number" id="bodyFat" placeholder="e.g., 20" min="5" max="60" step="0.1" value="">
+                    <p style="font-size: 0.75rem; color: var(--muted); margin-top: 5px;">Uses Katch-McArdle for better accuracy.</p>
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div class="form-group">
+                    <label id="weightLabel" for="weight">Weight (kg)</label>
+                    <input type="number" id="weight" placeholder="70" min="30" max="300" step="0.1" required>
+                </div>
+                <div class="form-group">
+                    <label for="age">Age (years)</label>
+                    <input type="number" id="age" placeholder="25" min="15" max="100" required>
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div class="form-group">
+                    <label id="heightLabel" for="height">Height (cm)</label>
+                    <input type="number" id="height" placeholder="175" min="100" max="250" required>
+                </div>
+                <div class="form-group">
+                    <label for="goalRate">Weekly Goal (kg)</label>
+                    <select id="goalRate">
+                        <option value="0">Maintain Weight (0 kg/week)</option>
+                        <option value="-0.25">Mild Loss (-0.25 kg/week)</option>
+                        <option value="-0.5" selected>Moderate Loss (-0.5 kg/week)</option>
+                        <option value="-1.0">Aggressive Loss (-1.0 kg/week)</option>
+                        <option value="0.25">Mild Gain (+0.25 kg/week)</option>
+                        <option value="0.5">Moderate Gain (+0.5 kg/week)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="activity">
+                    Activity Level
+                    <span class="info-icon">ⓘ</span>
+                    <div class="tooltip">
+                        <table>
+                            <thead><tr><th>Activity Level</th><th>Multiplier</th></tr></thead>
+                            <tbody>
+                                <tr><td>Sedentary</td><td>1.2</td></tr>
+                                <tr><td>Lightly Active</td><td>1.375</td></tr>
+                                <tr><td>Moderately Active</td><td>1.55</td></tr>
+                                <tr><td>Very Active</td><td>1.725</td></tr>
+                                <tr><td>Extra Active</td><td>1.9</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </label>
+                <select id="activity" required>
+                    <option value="" disabled selected>Select your typical routine...</option>
+                    <option value="1.2">Sedentary (Desk job, little exercise)</option>
+                    <option value="1.375">Lightly Active (Light walking, gentle swimming 1-3 days/week)</option>
+                    <option value="1.55">Moderately Active (Jogging, cycling, gym classes 3-5 days/week)</option>
+                    <option value="1.725">Very Active (Heavy lifting, competitive sports 6-7 days/week)</option>
+                    <option value="1.9">Extra Active (Manual labor job, intense training)</option>
+                </select>
+            </div>
+
+            <button type="submit">Calculate Burn & Goals</button>
+        </form>
+
+        <div id="result">
+            <h2 class="result-title">Estimated TDEE (Total Daily Energy Expenditure)</h2>
+            <div class="calories-display">
+                <span id="calorieCount">0</span>
+            </div>
+            <span class="unit">Calories / Day</span>
+            <p style="margin-top: 1rem; color: #a0a7b4; font-size: 0.9rem;">
+                This is the estimated energy your body burns in a day.
+            </p>
+            
+            <div id="suggestionBox">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // Constants
+        const CALORIE_PER_KG = 7700; // Approximate kcal in 1 kg of body fat
+        const CAL_PER_G_PROTEIN = 4;
+        const CAL_PER_G_CARBS = 4;
+        const CAL_PER_G_FAT = 9;
+
+        // HTML Elements
+        const genderE = () => document.querySelector('input[name="gender"]:checked');
+        const ageE = document.getElementById('age');
+        const weightE = document.getElementById('weight');
+        const heightE = document.getElementById('height');
+        const bodyFatE = document.getElementById('bodyFat');
+        const activityE = document.getElementById('activity');
+        const goalRateE = document.getElementById('goalRate');
+        const resultBox = document.getElementById('result');
+        const errorMsg = document.getElementById('errorMsg');
+
+        // Initial Unit Setup
+        let currentUnit = 'metric';
+
+        function handleUnitChange() {
+            const isImperial = document.getElementById('unitImperial').checked;
+            currentUnit = isImperial ? 'imperial' : 'metric';
+
+            const weightVal = parseFloat(weightE.value);
+            const heightVal = parseFloat(heightE.value);
+
+            if (isImperial) {
+                document.getElementById('weightLabel').textContent = 'Weight (lbs)';
+                document.getElementById('heightLabel').textContent = 'Height (in)'; // Changed for simpler input
+                weightE.placeholder = '154';
+                heightE.placeholder = '69'; // 5'9" in inches
+                
+                // Convert displayed value from metric to imperial 
+                if (weightVal && !isNaN(weightVal)) weightE.value = Math.round(weightVal * 2.2046);
+                if (heightVal && !isNaN(heightVal)) heightE.value = Math.round(heightVal * 0.3937); // cm to inches
+                
+                // Change goal rate options
+                goalRateE.innerHTML = `
+                    <option value="0">Maintain Weight (0 lbs/week)</option>
+                    <option value="-0.25">Mild Loss (-0.55 lbs/week)</option>
+                    <option value="-0.5" selected>Moderate Loss (-1.1 lbs/week)</option>
+                    <option value="-1.0">Aggressive Loss (-2.2 lbs/week)</option>
+                    <option value="0.25">Mild Gain (+0.55 lbs/week)</option>
+                    <option value="0.5">Moderate Gain (+1.1 lbs/week)</option>
+                `;
+
+            } else {
+                document.getElementById('weightLabel').textContent = 'Weight (kg)';
+                document.getElementById('heightLabel').textContent = 'Height (cm)';
+                weightE.placeholder = '70';
+                heightE.placeholder = '175';
+
+                // Convert displayed value from imperial to metric
+                if (weightVal && !isNaN(weightVal)) weightE.value = Math.round(weightVal / 2.2046);
+                if (heightVal && !isNaN(heightVal)) heightE.value = Math.round(heightVal / 0.3937); // inches to cm
+
+                // Reset goal rate options
+                 goalRateE.innerHTML = `
+                    <option value="0">Maintain Weight (0 kg/week)</option>
+                    <option value="-0.25">Mild Loss (-0.25 kg/week)</option>
+                    <option value="-0.5" selected>Moderate Loss (-0.5 kg/week)</option>
+                    <option value="-1.0">Aggressive Loss (-1.0 kg/week)</option>
+                    <option value="0.25">Mild Gain (+0.25 kg/week)</option>
+                    <option value="0.5">Moderate Gain (+0.5 kg/week)</option>
+                `;
+            }
+        }
+
+        // Calculation Logic
+        function calculateTDEE() {
+            // 1. Convert inputs to Metric (if Imperial is selected)
+            const gender = genderE().value;
+            const age = parseInt(ageE.value);
+            let weight = parseFloat(weightE.value);
+            let height = parseFloat(heightE.value);
+            const bodyFat = parseFloat(bodyFatE.value) / 100;
+            const activity = parseFloat(activityE.value);
+            const goalRate = parseFloat(goalRateE.value);
+
+            if (currentUnit === 'imperial') {
+                weight /= 2.2046; // lbs to kg
+                height *= 2.54;   // inches to cm
+            }
+
+            // 2. Validation
+            if (!age || !weight || !height || !activity) {
+                errorMsg.style.display = 'block';
+                errorMsg.style.animation = 'shake 0.4s ease-in-out';
+                resultBox.style.display = 'none';
+                return;
+            }
+            errorMsg.style.display = 'none';
+
+            let bmr;
+
+            // 3. BMR Calculation: Use Katch-McArdle if BF% is provided, otherwise use Mifflin-St Jeor
+            if (!isNaN(bodyFat) && bodyFat >= 0.05 && bodyFat <= 0.6) {
+                // Katch-McArdle Formula (More accurate for muscular/very lean individuals)
+                const lbm = weight * (1 - bodyFat); // Lean Body Mass in kg
+                bmr = (370 + (21.6 * lbm));
+                document.getElementById('result').querySelector('p').textContent = `BMR calculated using Katch-McArdle (Body Fat: ${Math.round(bodyFat * 100)}%).`;
+            } else {
+                // Mifflin-St Jeor Formula (Default)
+                bmr = (10 * weight) + (6.25 * height) - (5 * age);
+                bmr += (gender === 'male') ? 5 : -161;
+                document.getElementById('result').querySelector('p').textContent = `BMR calculated using Mifflin-St Jeor.`;
+            }
+
+            // 4. TDEE Calculation
+            const tdee = Math.round(bmr * activity);
+
+            // 5. Goal Calorie Calculation (Net Calorie Target)
+            const weeklyCalorieAdjustment = goalRate * CALORIE_PER_KG;
+            const dailyCalorieAdjustment = weeklyCalorieAdjustment / 7;
+            const goalTDEE = Math.round(tdee + dailyCalorieAdjustment);
+
+            // 6. Show Result & Animate
+            resultBox.style.display = 'none';
+            setTimeout(() => {
+                resultBox.style.display = 'block';
+                resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                animateValue("calorieCount", 0, tdee, 1500, () => updateSuggestions(tdee, goalTDEE, goalRate));
+            }, 50);
+        }
+
+        // Helper function for number counting animation (with callback)
+        function animateValue(id, start, end, duration, callback) {
+            const obj = document.getElementById(id);
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+                
+                obj.innerHTML = Math.floor(easeOutQuart * (end - start) + start).toLocaleString();
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                } else if (callback) {
+                    callback();
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // NEW FUNCTION TO GENERATE AND DISPLAY SUGGESTIONS AND MACROS
+        function updateSuggestions(tdee, goalTDEE, goalRate) {
+            const suggestionBox = document.getElementById('suggestionBox');
+            
+            let goalDescription;
+            let goalIcon;
+            let macroProteinPercent;
+            let macroFatPercent;
+            let macroCarbsPercent;
+
+            const unitLabel = currentUnit === 'metric' ? 'kg' : 'lbs';
+            const rateLabel = currentUnit === 'metric' ? goalRate : (goalRate * 2.2046).toFixed(2);
+            
+            // Logic to determine Goal description and Macro Split
+            if (goalRate > 0) {
+                goalIcon = '🚀';
+                goalDescription = `Your goal of **+${rateLabel} ${unitLabel}/week gain** requires a daily surplus of **${goalTDEE - tdee} kcal**.`;
+                // Bulking Macros: Higher Carbs/Protein (35/25/40)
+                macroProteinPercent = 35;
+                macroFatPercent = 25;
+                macroCarbsPercent = 40;
+            } else if (goalRate < 0) {
+                goalIcon = '📉';
+                goalDescription = `Your goal of **${rateLabel} ${unitLabel}/week loss** requires a daily deficit of **${tdee - goalTDEE} kcal**.`;
+                // Cutting Macros: Higher Protein/Moderate Fat (40/30/30)
+                macroProteinPercent = 40;
+                macroFatPercent = 30;
+                macroCarbsPercent = 30;
+            } else {
+                goalIcon = '⚖️';
+                goalDescription = `Eat ${goalTDEE.toLocaleString()} kcal to **maintain** your current weight.`;
+                // Maintenance Macros: Balanced (30/30/40)
+                macroProteinPercent = 30;
+                macroFatPercent = 30;
+                macroCarbsPercent = 40;
+            }
+
+            // Calculate Macros in Grams
+            const proteinCal = goalTDEE * (macroProteinPercent / 100);
+            const fatCal = goalTDEE * (macroFatPercent / 100);
+            const carbsCal = goalTDEE * (macroCarbsPercent / 100);
+
+            const proteinGrams = Math.round(proteinCal / CAL_PER_G_PROTEIN);
+            const fatGrams = Math.round(fatCal / CAL_PER_G_FAT);
+            const carbsGrams = Math.round(carbsCal / CAL_PER_G_CARBS);
+
+            // Construct HTML
+            suggestionBox.innerHTML = `
+                <h3 style="margin-top: 10px;">Goal Recommendation</h3>
+                <div class="suggestion-item">
+                    <h4>${goalIcon} Calorie Target: <span class="suggestion-value">${goalTDEE.toLocaleString()} kcal</span></h4>
+                    <p style="font-size: 0.9rem; color: #a0a7b4; margin-top: 5px;">${goalDescription}</p>
+                </div>
+
+                <h3 style="margin-top: 20px;">Macronutrient Breakdown (${macroProteinPercent}% P / ${macroFatPercent}% F / ${macroCarbsPercent}% C)</h3>
+                <div class="macro-grid">
+                    <div class="macro-item">
+                        <div class="macro-label">PROTEIN</div>
+                        <div class="macro-amount">${proteinGrams} g</div>
+                        <div style="font-size: 0.7rem; color: var(--muted);">${proteinCal.toLocaleString()} kcal</div>
+                    </div>
+                    <div class="macro-item">
+                        <div class="macro-label">FAT</div>
+                        <div class="macro-amount">${fatGrams} g</div>
+                        <div style="font-size: 0.7rem; color: var(--muted);">${fatCal.toLocaleString()} kcal</div>
+                    </div>
+                    <div class="macro-item">
+                        <div class="macro-label">CARBOHYDRATES</div>
+                        <div class="macro-amount">${carbsGrams} g</div>
+                        <div style="font-size: 0.7rem; color: var(--muted);">${carbsCal.toLocaleString()} kcal</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Event Listeners
+        document.getElementById('calorieForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            calculateTDEE();
+        });
+
+        // Add a primary listener for unit changes on load and input updates
+        window.addEventListener('DOMContentLoaded', () => {
+            handleUnitChange();
+            // Attach listeners to recalculate on input changes (optional but good UX)
+            [weightE, heightE, ageE, bodyFatE, activityE, goalRateE].forEach(el => 
+                el.addEventListener('input', () => {
+                    // Small debounce to avoid running heavy calculation on every keypress
+                    if (window._calcDebounce) clearTimeout(window._calcDebounce);
+                    window._calcDebounce = setTimeout(calculateTDEE, 750);
+                })
+            );
+        });
+    </script>
+</body>
+</html>
